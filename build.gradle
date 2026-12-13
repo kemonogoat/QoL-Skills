@@ -4,7 +4,7 @@ plugins {
 }
 
 version = mod_version
-group = 'com.secondaryarmor'
+group = 'com.qolskills'
 base { archivesName = "${mod_id}-${minecraft_version}" }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 

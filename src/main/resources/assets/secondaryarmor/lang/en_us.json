@@ -1,7 +1,0 @@
-{
-  "secondaryarmor.toggle": "Secondary Armor",
-  "secondaryarmor.visibility": "Toggle Visibility",
-  "secondaryarmor.effect.on": "Secondary effect: active",
-  "secondaryarmor.effect.off": "Secondary effect: disabled",
-  "secondaryarmor.effect.locked": "Server disables secondary effect"
-}

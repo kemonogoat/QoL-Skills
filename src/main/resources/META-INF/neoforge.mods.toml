@@ -5,8 +5,12 @@ license="MIT"
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
-displayName="SecondaryArmor"
-description='''Segunda armadura (cosmética) junto a la vanilla: visibilidad por pieza estilo Curios y efectos opcionales por pieza (el servidor puede bloquearlos).'''
+displayName="QoL & Skills"
+authors="Ender, Alined, Claude"
+description='''Mejoras de calidad de vida y habilidades:
+- Armadura secundaria (cosmética) junto a la vanilla, con visibilidad y efectos por pieza (antes SecondaryArmor).
+- Habilidades estilo Reskillable: Ataque, Defensa, Minería, Recolección, Agricultura, Construcción, Agilidad y Magia; se suben con niveles de XP y desbloquean armas, herramientas y armaduras.
+- Barra de stamina para correr.'''
 
 [[mixins]]
 config="${mod_id}.mixins.json"

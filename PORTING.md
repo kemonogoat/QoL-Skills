@@ -1,4 +1,4 @@
-# SecondaryArmor: guía para portar
+# QoL & Skills (antes SecondaryArmor): guía para portar
 
 Base actual: **NeoForge 1.21.1**, Java 21, ModDevGradle. Sin dependencias.
 Unas 800 líneas en total: la lógica es pequeña y casi todo lo que cambia entre versiones está aislado en `mixin/`, `Net` y `client/ClientUI`.
@@ -6,7 +6,7 @@ Unas 800 líneas en total: la lógica es pequeña y casi todo lo que cambia entr
 ## Mapa del código
 | Archivo | Qué hace | ¿Depende de versión/loader? |
 |---|---|---|
-| `SecondaryArmor` | Entrada del mod, registra el attachment de datos, config, red y UI | **Sí** (loader) |
+| `QolSkills` | Entrada del mod, registra el attachment de datos, config, red y UI | **Sí** (loader) |
 | `CosmeticData` | 4 piezas + bits de visibilidad/efecto, guardado en NBT | Poco (`HolderLookup.Provider` en 1.20.5+) |
 | `CosmeticContainer` / `CosmeticSlot` | Contenedor y slots del menú (solo admiten la pieza de su hueco) | Poco |
 | `ServerEvents` | Atributos de la armadura secundaria, sincronización al entrar/morir/cambiar de dimensión | **Sí** (nombres de eventos) |

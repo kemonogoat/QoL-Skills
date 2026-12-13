@@ -1,7 +1,0 @@
-{
-  "secondaryarmor.toggle": "Armadura secundaria",
-  "secondaryarmor.visibility": "Alternar visibilidad",
-  "secondaryarmor.effect.on": "Efecto secundario: activo",
-  "secondaryarmor.effect.off": "Efecto secundario: desactivado",
-  "secondaryarmor.effect.locked": "El servidor desactiva el efecto secundario"
-}

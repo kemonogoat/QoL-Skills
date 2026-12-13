@@ -1,9 +1,0 @@
-{
-  "required": true,
-  "minVersion": "0.8",
-  "package": "com.secondaryarmor.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["AbstractContainerMenuAccessor", "InventoryMenuMixin", "SlotAccessor"],
-  "client": ["SlotWrapperAccessor", "HumanoidArmorLayerMixin", "CustomHeadLayerMixin", "ElytraLayerMixin"],
-  "injectors": { "defaultRequire": 1 }
-}
