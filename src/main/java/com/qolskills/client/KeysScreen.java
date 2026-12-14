@@ -42,8 +42,11 @@ public class KeysScreen extends Screen {
     private static final Set<String> DISABLED = new HashSet<>();
     private static final Set<String> OPEN = new HashSet<>(Set.of("QoL & Skills"));
     private static final Map<String, JsonObject> PRESETS = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-    private static boolean loaded, enforced;
-    private boolean presetsOpen;
+    /** Teclas ya vistas: las de otros mods llegan sin asignar la primera vez que aparecen. */
+    private static final Set<String> SEEN = new HashSet<>();
+    private static boolean loaded, enforced, hadSeen;
+    private boolean presetsOpen, offOpen;
+    private int offScroll;
     private EditBox presetName;
 
     private final Screen parent;
@@ -70,10 +73,18 @@ public class KeysScreen extends Screen {
             if (enforced) return;
             enforced = true;
             load();
-            boolean ch = false;
-            for (KeyMapping k : Minecraft.getInstance().options.keyMappings)
+            boolean ch = false, seen = false;
+            for (KeyMapping k : Minecraft.getInstance().options.keyMappings) {
                 if (DISABLED.contains(k.getName()) && !k.isUnbound()) { unbind(k); ch = true; }
+                if (SEEN.add(k.getName())) {
+                    seen = true;
+                    String mod = modOf(k.getCategory());
+                    // tecla nueva de otro mod (no Minecraft ni este): sin asignar, salvo que ya la hayas cambiado tú
+                    if (!mod.equals("Minecraft") && !mod.equals("QoL & Skills") && k.isDefault() && !k.isUnbound()) { unbind(k); ch = true; }
+                }
+            }
             if (ch) { KeyMapping.resetMapping(); Minecraft.getInstance().options.save(); }
+            if (seen || ch) save();
         });
     }
 
@@ -91,6 +102,7 @@ public class KeysScreen extends Screen {
             if (!Files.exists(file())) return;
             JsonObject o = JsonParser.parseString(Files.readString(file())).getAsJsonObject();
             for (var e : o.getAsJsonArray("disabled")) DISABLED.add(e.getAsString());
+            if (o.has("seen")) for (var e : o.getAsJsonArray("seen")) SEEN.add(e.getAsString());
             if (o.has("presets")) for (var e : o.getAsJsonObject("presets").entrySet()) PRESETS.put(e.getKey(), e.getValue().getAsJsonObject());
         } catch (Exception ignored) {}
     }
@@ -101,6 +113,9 @@ public class KeysScreen extends Screen {
             JsonArray a = new JsonArray();
             DISABLED.forEach(a::add);
             o.add("disabled", a);
+            JsonArray sn = new JsonArray();
+            SEEN.forEach(sn::add);
+            o.add("seen", sn);
             JsonObject ps = new JsonObject();
             PRESETS.forEach(ps::add);
             o.add("presets", ps);
@@ -183,6 +198,7 @@ public class KeysScreen extends Screen {
         KeyMapping[] all = Minecraft.getInstance().options.keyMappings.clone();
         java.util.Arrays.sort(all);
         for (KeyMapping k : all) {
+            if (DISABLED.contains(k.getName())) continue;   // apagadas: en su menú de abajo a la izquierda
             String mod = modOf(k.getCategory());
             if (!q.isEmpty()) {
                 String hay = (I18n.get(k.getName()) + " " + mod + " " + I18n.get(k.getCategory()) + " " + k.getTranslatedKeyMessage().getString()).toLowerCase(Locale.ROOT);
@@ -206,7 +222,7 @@ public class KeysScreen extends Screen {
 
     private int count(String mod) {
         int n = 0;
-        for (KeyMapping k : Minecraft.getInstance().options.keyMappings) if (modOf(k.getCategory()).equals(mod)) n++;
+        for (KeyMapping k : Minecraft.getInstance().options.keyMappings) if (!DISABLED.contains(k.getName()) && modOf(k.getCategory()).equals(mod)) n++;
         return n;
     }
 
@@ -298,8 +314,8 @@ public class KeysScreen extends Screen {
                     // activar / desactivar
                     int tx = kx + kw + 4;
                     boolean th = rowHov && in(mx, my, tx, y + 2, 24, h - 4);
-                    button(g, tx, y + 2, 24, h - 4, off ? "✖" : "✔", off ? BAD : GOOD, th, off ? BAD : GOOD);
-                    if (th) tip = List.of(Component.translatable(off ? "qolskills.keys.enable" : "qolskills.keys.disable"));
+                    button(g, tx, y + 2, 24, h - 4, "✖", th ? BAD : DIM, th, th ? BAD : LINE);
+                    if (th) tip = List.of(Component.translatable("qolskills.keys.hide"));
                     // restablecer
                     int rx = tx + 28;
                     boolean rh = rowHov && in(mx, my, rx, y + 2, 24, h - 4), def = k.isDefault() && !off;
@@ -320,6 +336,31 @@ public class KeysScreen extends Screen {
         int bw = 120, by = height - 26;
         button(g, width / 2 - bw - 4, by, bw, 18, I18n.get("controls.resetAll"), TEXT, !modal && in(mx, my, width / 2 - bw - 4, by, bw, 18), BAD);
         button(g, width / 2 + 4, by, bw, 18, I18n.get("gui.done"), TEXT, !modal && in(mx, my, width / 2 + 4, by, bw, 18), GOOD);
+
+        // funciones apagadas (abajo a la izquierda)
+        int ob = 150, obx = 6, oby = height - 26;
+        button(g, obx, oby, ob, 18, I18n.get("qolskills.keys.hidden", DISABLED.size()) + (offOpen ? " ▴" : " ▾"), DISABLED.isEmpty() ? DIM : TEXT,
+                !modal && in(mx, my, obx, oby, ob, 18), offOpen ? 0xFFB07A4A : LINE);
+        if (offOpen) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 300);
+            List<KeyMapping> off = offList();
+            int pw = 240, vis = offVisible(off.size()), ph = 8 + Math.max(1, vis) * 16, ppx = obx, ppy = oby - ph - 4;
+            g.fill(ppx - 1, ppy - 1, ppx + pw + 1, ppy + ph + 1, 0xFFB07A4A);
+            g.fill(ppx, ppy, ppx + pw, ppy + ph, 0xF0141418);
+            if (off.isEmpty()) g.drawString(font, I18n.get("qolskills.keys.hidden_none"), ppx + 8, ppy + 8, DIM, false);
+            int yy = ppy + 4;
+            for (int i = offScroll; i < Math.min(off.size(), offScroll + vis); i++) {
+                KeyMapping k = off.get(i);
+                String n = font.plainSubstrByWidth(modOf(k.getCategory()) + ": " + I18n.get(k.getName()), pw - 40);
+                g.drawString(font, n, ppx + 6, yy + 3, TEXT, false);
+                boolean hr = !modal && in(mx, my, ppx + pw - 28, yy, 24, 14);
+                button(g, ppx + pw - 28, yy, 24, 14, "↺", hr ? GOOD : TEXT, hr, GOOD);
+                if (hr) tip = List.of(Component.translatable("qolskills.keys.restore"));
+                yy += 16;
+            }
+            g.pose().popPose();
+        }
 
         // presets (abajo a la derecha)
         int pbx = width - 110, pby = height - 26;
@@ -364,6 +405,15 @@ public class KeysScreen extends Screen {
         } else if (tip != null) g.renderComponentTooltip(font, tip, mx, my);
     }
 
+    private List<KeyMapping> offList() {
+        List<KeyMapping> l = new ArrayList<>();
+        for (KeyMapping k : Minecraft.getInstance().options.keyMappings) if (DISABLED.contains(k.getName())) l.add(k);
+        l.sort(java.util.Comparator.comparing((KeyMapping k) -> modOf(k.getCategory())).thenComparing(k -> I18n.get(k.getName())));
+        return l;
+    }
+
+    private int offVisible(int n) { return Math.min(n, Math.max(3, (height - 80) / 16)); }
+
     private static List<Component> usedIn(List<KeyMapping> cf) {
         List<Component> l = new ArrayList<>();
         l.add(Component.translatable("qolskills.keys.used"));
@@ -392,6 +442,30 @@ public class KeysScreen extends Screen {
         if (waiting != null) {   // un botón del ratón como tecla
             bind(waiting, InputConstants.Type.MOUSE.getOrCreate(button), KeyModifier.NONE);
             return true;
+        }
+        int ob = 150, obx = 6, oby = height - 26;
+        if (in(mx, my, obx, oby, ob, 18)) { offOpen = !offOpen; offScroll = 0; presetsOpen = false; sound(); return true; }
+        if (offOpen) {
+            List<KeyMapping> off = offList();
+            int pw = 240, vis = offVisible(off.size()), ph = 8 + Math.max(1, vis) * 16, ppx = obx, ppy = oby - ph - 4;
+            if (in(mx, my, ppx, ppy, pw, ph)) {
+                int yy = ppy + 4;
+                for (int i = offScroll; i < Math.min(off.size(), offScroll + vis); i++) {
+                    if (in(mx, my, ppx + pw - 28, yy, 24, 14)) {   // vuelve a la lista con su tecla por defecto
+                        KeyMapping k = off.get(i);
+                        DISABLED.remove(k.getName());
+                        save();
+                        bind(k, k.getDefaultKey(), k.getDefaultKeyModifier());
+                        offScroll = Math.max(0, Math.min(offScroll, off.size() - 1 - vis));
+                        sound();
+                        rebuild();
+                        return true;
+                    }
+                    yy += 16;
+                }
+                return true;
+            }
+            offOpen = false;
         }
         int pbx = width - 110, pby = height - 26;
         if (in(mx, my, pbx, pby, 104, 18)) { presetsOpen = !presetsOpen; setFocused(presetsOpen ? presetName : null); sound(); return true; }
@@ -446,18 +520,14 @@ public class KeysScreen extends Screen {
                         boolean off = DISABLED.contains(k.getName());
                         int kx = x + w - 168, tx = kx + 114, rx = tx + 28;
                         if (in(mx, my, kx, y + 2, 110, h - 4) && !off) { waiting = k; pendingMod = null; sound(); }
-                        else if (in(mx, my, tx, y + 2, 24, h - 4)) {
-                            if (off) {   // reactivar: vuelve su tecla por defecto
-                                DISABLED.remove(k.getName());
-                                bind(k, k.getDefaultKey(), k.getDefaultKeyModifier());
-                            } else {
-                                DISABLED.add(k.getName());
-                                unbind(k);
-                                KeyMapping.resetMapping();
-                                Minecraft.getInstance().options.save();
-                            }
+                        else if (in(mx, my, tx, y + 2, 24, h - 4)) {   // quitar de la lista: a "funciones apagadas"
+                            DISABLED.add(k.getName());
+                            unbind(k);
+                            KeyMapping.resetMapping();
+                            Minecraft.getInstance().options.save();
                             save();
                             sound();
+                            rebuild();
                         } else if (in(mx, my, rx, y + 2, 24, h - 4)) {
                             DISABLED.remove(k.getName());
                             save();
@@ -475,6 +545,11 @@ public class KeysScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (offOpen && mx < 250 && my > height / 3) {
+            int n = offList().size();
+            offScroll = Math.max(0, Math.min(Math.max(0, n - offVisible(n)), offScroll - (int) Math.signum(sy)));
+            return true;
+        }
         int max = Math.max(0, contentH() - (bottom() - top()));
         scroll = Math.max(0, Math.min(max, scroll - sy * 24));
         return true;

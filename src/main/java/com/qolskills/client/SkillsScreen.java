@@ -31,7 +31,7 @@ public class SkillsScreen extends Screen {
     private static final float UNIT = 34f;
     private final Screen back;
     // cámara (se recuerda entre aperturas)
-    private static float camX, camY, zoom = 0.6f;
+    private static float camX, camY, zoom = 0.5f;
     // inercia al soltar y "gravedad" que te devuelve al árbol si te alejas mucho
     private static float velX, velY;
     private static boolean pulling;
@@ -52,6 +52,9 @@ public class SkillsScreen extends Screen {
     public SkillsScreen(Screen back) {
         super(Component.translatable("qolskills.skills.title"));
         this.back = back;
+        camX = camY = 0;   // siempre se abre centrada y con zoom sobre el personaje
+        velX = velY = 0;
+        zoom = 1.4f;
     }
 
     static void unlocked(long bits) {
@@ -76,21 +79,6 @@ public class SkillsScreen extends Screen {
         }
     }
 
-    private net.minecraft.client.gui.components.Button hudBtn;
-
-    private static Component hudLabel() {
-        return Component.translatable("qolskills.hud.style", Component.translatable(
-                HudConfig.style() == HudConfig.Style.ICONS ? "qolskills.hud.icons" : "qolskills.hud.bars"));
-    }
-
-    @Override
-    protected void init() {
-        hudBtn = addWidget(net.minecraft.client.gui.components.Button.builder(hudLabel(), b -> {
-            HudConfig.toggleStyle();
-            b.setMessage(hudLabel());
-        }).bounds(width - 116, height - 24, 110, 18).build());
-    }
-
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void onClose() { Minecraft.getInstance().setScreen(back); }
@@ -105,25 +93,20 @@ public class SkillsScreen extends Screen {
     private float sy(float uy) { return height / 2f + (uy - camY) * u(); }
 
     private int at(double mx, double my) {
-        for (SkillNode n : SkillNode.values()) if (Math.hypot(mx - sx(n.ux), my - sy(n.uy)) <= n.radius() * u() + 1) return n.ordinal();
+        for (SkillNode n : SkillNode.values())
+            if (Math.max(Math.abs(mx - sx(n.ux)), Math.abs(my - sy(n.uy))) <= n.radius() * u() + 1) return n.ordinal();
         return -1;
     }
 
     /** Tamaño del "pixel" de los círculos (en px de la GUI). */
     private int px() { return Math.max(2, Math.round(2.2f * zoom)); }
 
-    /** Círculo pixelado: filas de bloques de px x px. */
+    /** Cuadrado de semilado r, anclado a píxeles enteros (se desplaza entero, sin "temblar"). */
     private static void disc(GuiGraphics g, float cx, float cy, float r, int px, int col) {
-        if (r <= 0) return;
-        int n = (int) Math.ceil(r / px);
-        int x0 = Math.round(cx / px) * px, y0 = Math.round(cy / px) * px;   // centrado en la rejilla para que encajen
-        for (int j = -n; j < n; j++) {
-            float yc = (j + 0.5f) * px;
-            if (Math.abs(yc) > r) continue;
-            int k = Math.round((float) Math.sqrt(r * r - yc * yc) / px);
-            if (k <= 0) continue;
-            g.fill(x0 - k * px, y0 + j * px, x0 + k * px, y0 + (j + 1) * px, col);
-        }
+        int k = Math.round(r);
+        if (k <= 0) return;
+        int x0 = Math.round(cx), y0 = Math.round(cy);
+        g.fill(x0 - k, y0 - k, x0 + k, y0 + k, col);
     }
 
     /** Aro pixelado: borde + relleno. */
@@ -137,17 +120,18 @@ public class SkillsScreen extends Screen {
         return 0xFF000000 | ((int) (l * f) << 16) | ((int) (l * f) << 8) | (int) (l * f);
     }
 
-    /** Línea curva: interpola radio y ángulo; se salta lo que cae dentro de los círculos de los extremos. */
-    private void curve(GuiGraphics g, float r0, float a0, float rad0, float r1, float a1, float rad1, int col, int th) {
-        float x0 = (float) Math.cos(a0) * r0, y0 = (float) Math.sin(a0) * r0, x1 = (float) Math.cos(a1) * r1, y1 = (float) Math.sin(a1) * r1;
-        float len = (float) Math.hypot(x1 - x0, y1 - y0) * u();
-        int steps = Math.max(2, (int) (len / th * 2));
-        int lx = Integer.MIN_VALUE, ly = Integer.MIN_VALUE;
+    /** Conexión recta entre padre e hijo (cada tramo es una recta). Se salta lo que cae dentro de los cuadrados. */
+    private void curve(GuiGraphics g, float x0, float y0, float out, float rad0, float x1, float y1, float rad1, int col, int th) {
+        float L = (float) Math.hypot(x1 - x0, y1 - y0);
+        if (L < 1e-3f) return;
+        float u = u();
+        int steps = Math.max(4, (int) (L * u / th * 3f));
+        int lx = Integer.MIN_VALUE, ly = Integer.MIN_VALUE, ox = Math.round(sx(x0)), oy = Math.round(sy(y0));
         for (int i = 0; i <= steps; i++) {
-            float t = i / (float) steps, r = r0 + (r1 - r0) * t, a = a0 + (a1 - a0) * t;
-            float ux = (float) Math.cos(a) * r, uy = (float) Math.sin(a) * r;
-            if (Math.hypot(ux - x0, uy - y0) < rad0 || Math.hypot(ux - x1, uy - y1) < rad1) continue;
-            int x = Math.round(sx(ux) / th) * th, y = Math.round(sy(uy) / th) * th;
+            float t = i / (float) steps, ux = x0 + (x1 - x0) * t, uy = y0 + (y1 - y0) * t;
+            if (Math.max(Math.abs(ux - x0), Math.abs(uy - y0)) < rad0 || Math.max(Math.abs(ux - x1), Math.abs(uy - y1)) < rad1) continue;
+            // rejilla relativa al origen de la línea (en unidades del árbol): la línea se mueve rígida con la cámara
+            int x = ox + Math.round((ux - x0) * u / th) * th, y = oy + Math.round((uy - y0) * u / th) * th;
             if (x == lx && y == ly) continue;
             lx = x; ly = y;
             g.fill(x - th / 2, y - th / 2, x - th / 2 + th, y - th / 2 + th, col);
@@ -214,7 +198,8 @@ public class SkillsScreen extends Screen {
             float r0 = par == null ? SkillNode.connR() : par.pr, a0 = par == null ? SkillNode.connA(n.branch) : par.pa;
             float rad0 = par == null ? SkillNode.CONN_R : par.radius();
             int col = d.has(n) ? n.branch.color : d.available(n) ? 0xC0909090 : 0x50707070;
-            curve(g, r0, a0, rad0, n.pr, n.pa, n.radius(), col, th);
+            float out = SkillNode.connA(n.branch);   // hacia fuera, en la dirección de la rama
+            curve(g, (float) Math.cos(a0) * r0, (float) Math.sin(a0) * r0, out, rad0, n.ux, n.uy, n.radius(), col, th);
         }
 
         // círculo central con el jugador
@@ -223,7 +208,11 @@ public class SkillsScreen extends Screen {
         disc(g, ccx, ccy, cr - px, px, 0xE0101014);
         int bw = Math.round(cr * 1.3f), bh = Math.round(cr * 1.7f), bx = Math.round(ccx) - bw / 2, by = Math.round(ccy) - bh / 2;
         int esc = Math.max(10, Math.round(bh * 0.42f));
+        // más adelante en profundidad: al inclinarse hacia atrás no se mete detrás del fondo
+        g.pose().pushPose();
+        g.pose().translate(0, 0, esc * 2 + 60);
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, bx, by, bx + bw, by + bh, esc, 0.0625f, mx, my, p);
+        g.pose().popPose();
 
         // conectores grises pegados al círculo central (solo unen; no son habilidades)
         for (Skill k : Skill.values()) {
@@ -310,14 +299,13 @@ public class SkillsScreen extends Screen {
 
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
-        hudBtn.render(g, mx, my, pt);
         g.pose().popPose();
 
-        if (hover >= 0 && !hudBtn.isMouseOver(mx, my)) {
+        if (hover >= 0) {
             SkillNode n = SkillNode.values()[hover];
             List<Component> tip = new ArrayList<>();
             tip.add(com.qolskills.skills.Requirements.name(n).copy().withColor(n.branch.color & 0xFFFFFF));
-            tip.add(Component.translatable(n.key() + ".desc", n.amountText()).withColor(0xAAAAAA));
+            tip.add(Component.translatable(n.descKey()).withColor(0xAAAAAA));
             if (n.root()) tip.add(Component.translatable("qolskills.skills.default").withColor(0x55FF55));
             else if (d.has(n)) tip.add(Component.translatable("qolskills.skills.owned").withColor(0x55FF55));
             else if (d.available(n)) {
@@ -334,7 +322,6 @@ public class SkillsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (hudBtn != null && hudBtn.mouseClicked(mx, my, button)) return true;
         if (button == 0) { pressX = mx; pressY = my; dragging = false; velX = velY = 0; pulling = false; return true; }
         return super.mouseClicked(mx, my, button);
     }
@@ -360,7 +347,7 @@ public class SkillsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
-        if (button == 0 && !dragging && !hudBtn.isMouseOver(mx, my)) click(mx, my);
+        if (button == 0 && !dragging) click(mx, my);
         if (button == 0 && dragging && System.currentTimeMillis() - lastDrag > 80) { velX = velY = 0; }   // soltado quieto: no sigue
         float sp = (float) Math.hypot(velX, velY), maxV = 40f;
         if (sp > maxV) { velX *= maxV / sp; velY *= maxV / sp; }
@@ -372,7 +359,7 @@ public class SkillsScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         // zoom hacia el cursor: el punto bajo el ratón se queda quieto
         float ux = camX + (float) (mx - width / 2f) / u(), uy = camY + (float) (my - height / 2f) / u();
-        zoom = Mth.clamp(zoom * (sy > 0 ? 1.12f : 1 / 1.12f), 0.45f, 2.2f);
+        zoom = Mth.clamp(zoom * (sy > 0 ? 1.12f : 1 / 1.12f), 0.3f, 2.2f);
         camX = ux - (float) (mx - width / 2f) / u();
         camY = uy - (float) (my - height / 2f) / u();
         return true;

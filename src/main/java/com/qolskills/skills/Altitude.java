@@ -20,14 +20,24 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Altura:
- * - Oxígeno (como Thin Air, solo por altura): muy arriba o muy abajo el aire se va gastando como bajo el agua, salvo con
- *   el respirador puesto (casco o casco secundario). Cada tier de Oxígeno amplía la zona segura 15 bloques arriba y abajo.
+ * - Oxígeno (como Thin Air, solo por altura): fuera de la zona segura el aire baja y no vuelve a subir hasta que regresas
+ *   a ella. Justo en el umbral baja muuuy lento; cuanto más arriba (hasta el techo del mundo) o más abajo (hasta el fondo)
+ *   más rápido, con la misma curva gradual que la minería profunda. Correr seguido y los dashes lo gastan un poco más.
+ *   Sin aire: medio corazón por segundo (ignora la armadura). El respirador (casco o casco secundario) lo evita.
+ *   Cada tier de Oxígeno amplía la zona segura 15 bloques arriba y abajo.
  * - Minería profunda: desde Y 0 hasta el fondo del mundo la piedra se pica cada vez más lento; Minería profunda I-III y
  *   la Eficiencia del pico lo compensan.
- * Corre en los dos lados (el cliente predice el aire para que la barra no salte).
+ * Corre en los dos lados (el cliente predice el aire para que la barra no salte; manda el servidor).
  */
 public final class Altitude {
-    private static final Map<Player, Integer> LAST = new WeakHashMap<>();
+    private static final class State {
+        int air;
+        double acc;
+        int sprint, hurt;
+        long dash = -1000;
+    }
+
+    private static final Map<Player, State> STATE = new WeakHashMap<>();
 
     private Altitude() {}
 
@@ -46,36 +56,64 @@ public final class Altitude {
         var dim = p.level().dimensionType();
         if (!dim.hasSkyLight() || dim.hasCeiling()) return null;
         int t = SkillData.get(p).line("OXY") * SkillConfig.get(SkillConfig.OXY_RANGE, 15);
-        return new int[]{SkillConfig.get(SkillConfig.LOW_Y, -15) - t, SkillConfig.get(SkillConfig.HIGH_Y, 140) + t};
+        return new int[]{SkillConfig.get(SkillConfig.LOW_Y, 0) - t, SkillConfig.get(SkillConfig.HIGH_Y, 200) + t};
     }
 
-    /** ¿Respira aire enrarecido ahora mismo (sin protección)? */
-    public static boolean thin(Player p) {
-        if (p.isCreative() || p.isSpectator() || !p.isAlive()) return false;
+    /**
+     * Qué tan metido está en el aire enrarecido: -1 = en la zona segura; 0 = justo en el umbral; 1 = en el techo / fondo
+     * del mundo. Null-safe: -1 si no aplica (creativo, agua, respirador, otra dimensión...).
+     */
+    public static float thinness(Player p) {
+        if (p.isCreative() || p.isSpectator() || !p.isAlive()) return -1;
         int[] s = safe(p);
-        if (s == null) return false;
+        if (s == null) return -1;
         double y = p.getEyeY();
-        if (y >= s[0] && y <= s[1]) return false;
-        if (p.isEyeInFluid(FluidTags.WATER) || masked(p)) return false;
-        return !p.hasEffect(MobEffects.WATER_BREATHING) && !p.hasEffect(MobEffects.CONDUIT_POWER);
+        if (y >= s[0] && y <= s[1]) return -1;
+        if (p.isEyeInFluid(FluidTags.WATER) || masked(p)) return -1;
+        if (p.hasEffect(MobEffects.WATER_BREATHING) || p.hasEffect(MobEffects.CONDUIT_POWER)) return -1;
+        var lv = p.level();
+        if (y < s[0]) return Mth.clamp((float) ((s[0] - y) / Math.max(1, s[0] - lv.getMinBuildHeight())), 0f, 1f);
+        return Mth.clamp((float) ((y - s[1]) / Math.max(1, lv.getMaxBuildHeight() - s[1])), 0f, 1f);
     }
+
+    public static boolean thin(Player p) { return thinness(p) >= 0; }
+
+    /** Lo llaman el dash del cliente y el del servidor: los dashes gastan algo más de aire un rato. */
+    public static void markDash(Player p) { STATE.computeIfAbsent(p, k -> new State()).dash = p.level().getGameTime(); }
 
     private static void tick(PlayerTickEvent.Post e) {
         Player p = e.getEntity();
-        if (!thin(p)) { LAST.remove(p); return; }
-        // el tick vanilla ya rellenó el aire (+4): partimos del valor anterior y restamos como bajo el agua
-        if (!LAST.containsKey(p) && !p.level().isClientSide)
-            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("qolskills.thin_air").withColor(0xA0E0FF), true);
-        int air = LAST.getOrDefault(p, p.getAirSupply());
-        double bonus = p.getAttributeValue(Attributes.OXYGEN_BONUS);
-        if (!(bonus > 0 && p.getRandom().nextDouble() >= 1 / (bonus + 1))) air--;
-        if (air <= -20) {
-            air = 0;
-            if (!p.level().isClientSide) p.hurt(p.damageSources().drown(), 2f);
+        State st = STATE.computeIfAbsent(p, k -> new State());
+        st.sprint = p.isSprinting() ? st.sprint + 1 : Math.max(0, st.sprint - 3);
+        float f = thinness(p);
+        if (f < 0) { st.air = -1; st.acc = 0; st.hurt = 0; return; }
+        if (st.air < 0) {   // acaba de entrar
+            st.air = p.getAirSupply();
+            if (!p.level().isClientSide)
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("qolskills.thin_air").withColor(0xA0E0FF), true);
         }
-        p.setAirSupply(air);
-        LAST.put(p, air);
+        // el tick vanilla rellenó el aire (+4): seguimos desde nuestro valor
+        double rate = 0.03 + 1.3 * f * f;   // aire por tick: umbral ~8 min, extremo ~11 s
+        double effort = 0;
+        if (p.isSprinting()) effort += 0.25 + 0.5 * Math.min(1, st.sprint / 200.0);   // correr seguido
+        if (p.level().getGameTime() - st.dash < 60) effort += 0.6;                     // dashes recientes
+        rate *= 1 + effort * (0.5 + f);   // y pesa más cuanto más arriba / abajo
+        rate /= 1 + p.getAttributeValue(Attributes.OXYGEN_BONUS);   // Respiración
+        st.acc += rate;
+        int dec = (int) st.acc;
+        st.acc -= dec;
+        st.air = Math.max(0, st.air - dec);
+        p.setAirSupply(st.air);
+        if (st.air == 0) {   // sin aire: medio corazón por segundo, ignora la armadura
+            if (++st.hurt >= 20) {
+                st.hurt = 0;
+                if (!p.level().isClientSide) p.hurt(p.damageSources().drown(), 1f);
+            }
+        } else st.hurt = 0;
     }
+
+    /** Aire que le queda (0-1) para la stamina. */
+    public static float oxygen(Player p) { return Mth.clamp(p.getAirSupply() / (float) p.getMaxAirSupply(), 0f, 1f); }
 
     // ------------------------------------------------------------ minería profunda
 

@@ -1,0 +1,3 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["L L","IRI","IGI"],
+ "key":{"L":{"item":"minecraft:lightning_rod"},"I":{"item":"minecraft:iron_ingot"},"R":{"item":"minecraft:redstone_block"},"G":{"item":"minecraft:gold_ingot"}},
+ "result":{"id":"qolskills:battery","count":1}}

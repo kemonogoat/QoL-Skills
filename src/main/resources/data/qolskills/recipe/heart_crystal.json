@@ -1,0 +1,3 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["APA","PDP","APA"],
+ "key":{"A":{"item":"minecraft:amethyst_shard"},"P":{"item":"minecraft:pink_dye"},"D":{"item":"minecraft:diamond"}},
+ "result":{"id":"qolskills:heart_crystal","count":1}}

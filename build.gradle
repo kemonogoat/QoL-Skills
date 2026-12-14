@@ -17,6 +17,11 @@ neoForge {
     mods { "${mod_id}" { sourceSet(sourceSets.main) } }
 }
 
+// Interfaces de la API de Sodium solo para compilar (no van en el jar; Sodium es opcional)
+sourceSets { sodiumStubs { java { srcDir 'src/stubs/java' } } }
+neoForge.addModdingDependenciesTo(sourceSets.sodiumStubs)
+sourceSets.main.compileClasspath += sourceSets.sodiumStubs.output
+
 tasks.named('processResources', ProcessResources) {
     def props = [mod_id: mod_id, mod_version: mod_version]
     inputs.properties props

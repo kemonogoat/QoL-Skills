@@ -11,7 +11,7 @@ public final class SkillConfig {
             .comment("Niveles de XP de los Tier II, III, IV y V de Ataque, Fuerza y Defensa / XP levels for main tiers II-V")
             .defineList("mainTierCosts", List.of(5, 10, 18, 30), o -> o instanceof Integer i && i >= 0);
     public static final ModConfigSpec.ConfigValue<List<? extends Integer>> SIDE_COSTS = B
-            .comment("Niveles de XP de los tiers I-V de las subramas (alcance, arcos, armas, escudo, oxígeno, minería profunda, muro, stamina, dash...)")
+            .comment("Niveles de XP de los tiers I-V de las subramas (arcos, armas, escudo, magia, oxígeno, minería profunda, muro, stamina, dash...)")
             .defineList("sideTierCosts", List.of(4, 7, 11, 16, 22), o -> o instanceof Integer i && i >= 0);
     public static final ModConfigSpec.BooleanValue AUTO = B
             .comment("Requisitos automáticos por material para armas, herramientas y armaduras (también de otros mods):",
@@ -21,7 +21,7 @@ public final class SkillConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> REQUIREMENTS = B
             .comment("Requisitos escritos (mandan sobre los automáticos): \"id_del_item = requisito, requisito\"",
                      "Requisitos: attack:N, strength:N, defense:N (tier 1-5 de la línea principal) o un nodo: bows, trident, guns,",
-                     "shield, reach_1..4, oxy_1..3, deep_1..3, wall_1..3, stam_1..5, dash_1..4. \"id =\" sin nada = sin requisito.")
+                     "shield, pearl, enchant, potion, xp_1..3, wis_1..3, oxy_1..3, deep_1..3, wall_1..3, stam_1..5, dash_1..4. \"id =\" sin nada = sin requisito.")
             .defineListAllowEmpty("itemRequirementsV4", List.of(
                     "minecraft:mace = attack:4",
                     "minecraft:elytra = defense:3, dash_1",
@@ -41,8 +41,8 @@ public final class SkillConfig {
         B.push("oxygen");
         OXYGEN = B.comment("Aire enrarecido: muy arriba y muy abajo (en dimensiones con cielo) te ahogas sin respirador.",
                 "Thin air: very high and very deep you run out of air unless you wear a respirator.").define("enabled", true);
-        HIGH_Y = B.comment("Por encima de esta altura el aire es escaso / thin air above this Y").defineInRange("highY", 140, -2048, 4096);
-        LOW_Y = B.comment("Por debajo de esta altura el aire es escaso / thin air below this Y").defineInRange("lowY", -15, -2048, 4096);
+        HIGH_Y = B.comment("Por encima de esta altura el aire es escaso / thin air above this Y").defineInRange("thinAirAboveY", 200, -2048, 4096);
+        LOW_Y = B.comment("Por debajo de esta altura el aire es escaso / thin air below this Y").defineInRange("thinAirBelowY", 0, -2048, 4096);
         OXY_RANGE = B.comment("Bloques que cada tier de Oxígeno (I-III) amplía hacia arriba y hacia abajo").defineInRange("blocksPerTier", 15, 0, 512);
         B.pop();
         B.push("deepMining");

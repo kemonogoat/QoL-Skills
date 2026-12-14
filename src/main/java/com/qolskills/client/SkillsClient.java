@@ -23,7 +23,7 @@ public final class SkillsClient {
             InputConstants.KEY_K, "key.categories.qolskills");
     /** Mantener para agarrarse a la pared (en el aire, tocando una pared). */
     public static final KeyMapping GRAB = new KeyMapping("key.qolskills.grab", InputConstants.Type.KEYSYM,
-            InputConstants.KEY_G, "key.categories.qolskills");
+            InputConstants.KEY_SPACE, "key.categories.qolskills");
     public static final KeyMapping DASH = new KeyMapping("key.qolskills.dash", InputConstants.Type.KEYSYM,
             InputConstants.KEY_LALT, "key.categories.qolskills");
 
@@ -37,6 +37,21 @@ public final class SkillsClient {
         DashFx.register();
         SortButtons.register();
         FoodTip.register(modBus);
+        GearClient.register();
+        CorpseClient.register(modBus);
+        ScreenshotClipboard.register();
+        ItemBorders.register();
+        BedClient.register();
+        JeiBridge.register();
+        ChatImages.register();
+        TableClient.register();
+        NoRecipeBook.register();
+        EmojiComplete.register();
+        modBus.addListener(BeltLayer::addLayers);
+        modBus.addListener(FaceLayer::addLayers);
+        GlintTint.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) -> e.register(
+                (st, layer) -> layer == 0 ? 0xFF000000 | com.qolskills.gear.HeartCrystalItem.color(st) : -1, com.qolskills.gear.Gear.HEART_CRYSTAL.get()));
         modBus.addListener((RegisterKeyMappingsEvent e) -> { e.register(KEY); e.register(GRAB); e.register(DASH); });
         modBus.addListener((RegisterGuiLayersEvent e) -> {
             e.registerAbove(VanillaGuiLayers.FOOD_LEVEL, QolSkills.id("stamina"), Stamina::render);
@@ -44,13 +59,17 @@ public final class SkillsClient {
         });
         KeysScreen.hook();
         NeoForge.EVENT_BUS.addListener(SkillsClient::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingEvent.LivingJumpEvent e) -> {
+            if (e.getEntity() == Minecraft.getInstance().player) Stamina.jumped();
+        });
         NeoForge.EVENT_BUS.addListener(SkillsClient::tooltip);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> Stamina.reset());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> { Stamina.reset(); CapeClient.clear(); CanvasClient.clear(); PetClient.clear(); com.qolskills.revive.Revive.clientDowned = false; });
     }
 
     private static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         Stamina.tick(mc);
+        DynLights.tick(mc);
         while (KEY.consumeClick()) if (mc.player != null && mc.screen == null) mc.setScreen(new SkillsScreen(null));
     }
 

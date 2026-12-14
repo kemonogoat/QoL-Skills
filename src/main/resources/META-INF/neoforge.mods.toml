@@ -7,10 +7,14 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="QoL & Skills"
 authors="Ender, Alined, Claude"
+credits="Emojis: Twemoji (c) Twitter/X y colaboradores, CC-BY 4.0 (github.com/jdecked/twemoji)"
 description='''Mejoras de calidad de vida y habilidades:
 - Armadura secundaria (cosmética) junto a la vanilla, con visibilidad y efectos por pieza (antes SecondaryArmor).
 - Habilidades estilo Reskillable: Ataque, Defensa, Minería, Recolección, Agricultura, Construcción, Agilidad y Magia; se suben con niveles de XP y desbloquean armas, herramientas y armaduras.
 - Barra de stamina para correr.'''
+
+[modproperties.${mod_id}]
+"sodium:config_api_user"="com.qolskills.client.SodiumOptions"
 
 [[mixins]]
 config="${mod_id}.mixins.json"

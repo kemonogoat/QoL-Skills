@@ -54,7 +54,7 @@ public final class Requirements {
         try {
             if (kv.length == 2) {
                 Skill b = Skill.byId(kv[0]);
-                return b == null || b == Skill.AGILITY ? null : SkillNode.main(b, Integer.parseInt(kv[1].trim()));
+                return b == null || b == Skill.AGILITY || b == Skill.MAGIC ? null : SkillNode.main(b, Integer.parseInt(kv[1].trim()));
             }
             return SkillNode.valueOf(s.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
@@ -80,6 +80,29 @@ public final class Requirements {
         return false;
     }
 
+    /** Daño de un ítem en la mano (1 del puño + sus modificadores de ataque). */
+    static double damage(Item it) {
+        var mods = it.components().get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
+        if (mods == null) return 0;
+        double d = 1;
+        for (var e : mods.modifiers())
+            if (e.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                    && e.modifier().operation() == net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE) d += e.modifier().amount();
+        return d;
+    }
+
+    /**
+     * Armas de mods: tier según el daño comparado con las espadas vanilla (madera 4, piedra 5, hierro 6, diamante 7,
+     * netherita 8). Igual o un poco más que la netherita = V; bastante más (> 8.75) = VI (Ultimate).
+     */
+    static int weaponTier(double dmg) {
+        return dmg <= 4.5 ? 1 : dmg <= 5.5 ? 2 : dmg <= 6.5 ? 3 : dmg <= 7.5 ? 4 : dmg <= 8.75 ? 5 : 6;
+    }
+
+    private static boolean vanilla(Item it) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it).getNamespace().equals("minecraft");
+    }
+
     private static int tier(TieredItem t) {
         var tier = t.getTier();
         if (tier == Tiers.WOOD) return 1;
@@ -88,6 +111,13 @@ public final class Requirements {
         if (tier == Tiers.DIAMOND) return 4;
         if (tier == Tiers.NETHERITE) return 5;
         return Math.max(1, Math.min(5, Math.round(tier.getAttackDamageBonus()) + 1));   // de otros mods: por su daño
+    }
+
+    /** Herramientas de mods: como las vanilla, pero bastante mejores que la netherita (daño +5 o velocidad 10.5+) = VI. */
+    private static int toolTier(TieredItem t) {
+        var tier = t.getTier();
+        if (tier.getAttackDamageBonus() >= 5f || tier.getSpeed() >= 10.5f) return 6;
+        return tier(t);
     }
 
     private static int tier(ArmorItem a) {
@@ -99,7 +129,8 @@ public final class Requirements {
         if (m.is(ArmorMaterials.NETHERITE)) return 5;
         var mat = m.value();   // de otros mods: armadura del pecho + dureza (cuero 3, malla 5, hierro 6, diamante 10, netherita 11)
         int score = mat.defense().getOrDefault(ArmorItem.Type.CHESTPLATE, 0) + Math.round(mat.toughness());
-        return score <= 3 ? 1 : score <= 5 ? 2 : score <= 8 ? 3 : score <= 10 ? 4 : 5;
+        // bastante más que la netherita (> 12) = VI (Ultimate)
+        return score <= 3 ? 1 : score <= 5 ? 2 : score <= 8 ? 3 : score <= 10 ? 4 : score <= 12 ? 5 : 6;
     }
 
     private static List<SkillNode> auto(Item it) {
@@ -113,9 +144,12 @@ public final class Requirements {
         else if (it instanceof BowItem || it instanceof CrossbowItem) n = SkillNode.BOWS;
         else if (it instanceof TridentItem) n = SkillNode.TRIDENT;
         else if (it instanceof ShieldItem) n = SkillNode.SHIELD;
+        else if (it instanceof net.minecraft.world.item.EnderpearlItem) n = SkillNode.PEARL;
+        else if (it instanceof net.minecraft.world.item.PotionItem) n = SkillNode.POTION;
         else if (it instanceof ArmorItem a) n = SkillNode.main(Skill.DEFENSE, tier(a));
-        else if (it instanceof DiggerItem d) n = SkillNode.main(Skill.STRENGTH, tier(d));
-        else if (it instanceof TieredItem t) n = SkillNode.main(Skill.ATTACK, tier(t));
+        else if (it instanceof DiggerItem d) n = SkillNode.main(Skill.STRENGTH, vanilla(it) ? tier(d) : toolTier(d));
+        else if (it instanceof TieredItem t) n = SkillNode.main(Skill.ATTACK, vanilla(it) ? tier(t) : weaponTier(damage(it)));
+        else if (!vanilla(it) && damage(it) > 2) n = SkillNode.main(Skill.ATTACK, weaponTier(damage(it)));   // otras armas de mods
         return n == null || n.root() ? List.of() : List.of(n);
     }
 

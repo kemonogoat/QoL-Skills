@@ -15,6 +15,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 @Mod(QolSkills.MODID)
 public class QolSkills {
     public static final String MODID = "qolskills";
+    public static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MODID);
@@ -48,9 +49,22 @@ public class QolSkills {
         ATTACHMENTS.register(modBus);
         MATERIALS.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(RESPIRATOR.get());
-        });
+        com.qolskills.gear.Gear.register(modBus);
+        Stacking.register(modBus);
+        com.qolskills.revive.Revive.register(modBus);
+        com.qolskills.gear.Tiers.register(modBus);
+        com.qolskills.world.Timber.register(modBus);
+        com.qolskills.gear.Canvases.register(modBus);
+        com.qolskills.pets.Pets.register(modBus);
+        com.qolskills.recipes.RecipeEdits.register(modBus);
+        com.qolskills.social.Tpa.register();
+        com.qolskills.social.ChatExtras.register();
+        com.qolskills.world.Wildlife.register();
+        com.qolskills.gear.Glints.register(modBus);
+        com.qolskills.social.Skins.register();
+        com.qolskills.social.Capes.register();
+        com.qolskills.social.TabHealth.register();
+        com.qolskills.sleep.Sleep.register();
         com.qolskills.skills.Altitude.register();
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         container.registerConfig(ModConfig.Type.SERVER, com.qolskills.skills.SkillConfig.SPEC);

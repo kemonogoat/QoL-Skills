@@ -151,8 +151,10 @@ public final class ClientUI {
         lastMx = mx;
         lastMy = my;
         if (CosmeticSlot.shown) {
+            boolean t = SlotTints.panelTint(g, HudConfig.Element.SECONDARY_PANEL);
             panel(g, px, py, W, H);
             for (int i = 0; i < 4; i++) g.blit(INV, px + 4, py + 4 + i * 18, 7, 7, 18, 18); // marco de slot vanilla
+            if (t) g.setColor(1f, 1f, 1f, 1f);
         }
     }
 

@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * HUD junto a la barra rápida:
- * - Izquierda: las 4 piezas de armadura en una cuadrícula 2x2 con iconos pequeños y su desgaste.
+ * - Izquierda: las 4 piezas de armadura flotando en 2x2 (sin fondo) con su desgaste.
  * - Derecha: flecha del dash (como la del Geometry Dash) que se rellena de abajo arriba mientras se recarga.
  */
 public final class Hud {
@@ -30,11 +30,9 @@ public final class Hud {
         for (EquipmentSlot s : ARMOR) any |= !p.getItemBySlot(s).isEmpty();
         if (any) {
             int cell = 11, x0 = cx - 91 - (offLeft ? 29 : 0) - 4 - cell * 2 - 1, y0 = bottom - 23;
-            g.fill(x0 - 2, y0 - 2, x0 + cell * 2 + 3, y0 + cell * 2 + 3, 0x60000000);
             for (int i = 0; i < 4; i++) {
                 ItemStack st = p.getItemBySlot(ARMOR[i]);
                 int x = x0 + (i % 2) * (cell + 1), y = y0 + (i / 2) * (cell + 1);
-                g.fill(x, y, x + cell, y + cell, 0x50000000);
                 if (st.isEmpty()) continue;
                 g.pose().pushPose();
                 g.pose().translate(x + 1, y + 0.5f, 0);
@@ -47,9 +45,9 @@ public final class Hud {
                     int col = 0xFF000000 | net.minecraft.util.Mth.hsvToRgb(f / 3f, 1f, 1f);
                     g.pose().pushPose();
                     g.pose().translate(0, 0, 200);
-                    g.fill(x + 1, y + cell - 2, x + cell - 1, y + cell - 1, 0xFF000000);
+                    g.fill(x + 1, y + cell - 2, x + cell - 1, y + cell - 1, 0xC0000000);
                     g.fill(x + 1, y + cell - 2, x + 1 + w, y + cell - 1, col);
-                    if (f < 0.15f && (p.tickCount / 8) % 2 == 0) g.fill(x, y, x + cell, y + cell, 0x60FF2020);   // casi rota: parpadea
+                    if (f < 0.15f && (p.tickCount / 8) % 2 == 0) g.fill(x + 1, y + cell - 2, x + cell - 1, y + cell - 1, 0xFFFF2020);   // casi rota: parpadea
                     g.pose().popPose();
                 }
             }

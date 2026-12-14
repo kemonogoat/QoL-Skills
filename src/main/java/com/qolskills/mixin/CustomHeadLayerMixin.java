@@ -16,6 +16,7 @@ public abstract class CustomHeadLayerMixin {
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack sa$visible(LivingEntity e, EquipmentSlot slot, Operation<ItemStack> op) {
-        return CosmeticData.visible(e, slot, op.call(e, slot));
+        ItemStack st = CosmeticData.visible(e, slot, op.call(e, slot));
+        return st.is(com.qolskills.gear.Gear.CANVAS.get()) ? ItemStack.EMPTY : st;   // el cuadro lo dibuja FaceLayer (como cartel)
     }
 }

@@ -21,14 +21,14 @@ public class SkillData implements INBTSerializable<CompoundTag> {
     public int tier(Skill s) {
         if (s == Skill.AGILITY) return 1;
         int t = 1;
-        while (t < 5 && has(SkillNode.main(s, t + 1))) t++;
+        while (t < 6 && has(SkillNode.main(s, t + 1))) t++;
         return t;
     }
 
     /** Nivel de una línea de agilidad / ataque: 0 = nada; si no, el tier más alto. */
     public int line(String prefix) {
         int t = 0;
-        for (int i = 1; i <= 5; i++) {
+        for (int i = 1; i <= 6; i++) {
             try { if (has(SkillNode.valueOf(prefix + "_" + i))) t = i; else break; } catch (IllegalArgumentException e) { break; }
         }
         return t;
