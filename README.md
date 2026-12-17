@@ -16,8 +16,12 @@ añadidos, sin dependencias obligatorias (Curios, JEI, Sodium y Chat Heads se ap
 - Pasivos: menos XP por nivel pasado el 30 y yunque sin "¡Demasiado caro!".
 
 ### HUD e interfaz
-- HUD nueva en modo **Barras** o **Vanilla**, con capas de color al pasar de 20 de vida, números opcionales, subdivisiones y
-  a FPS limitados para que no cueste rendimiento.
+- HUD nueva en modo **Modern** o **Vanilla**, con capas de color al pasar de 20 de vida, números opcionales, subdivisiones y
+  a FPS limitados para que no cueste rendimiento. En Modern la barra rápida mide lo mismo que la vanilla y todo va compacto.
+- Modo **Modern** también para los inventarios (cofres, creativo, Curios, armadura secundaria y los de otros mods): fondos
+  planos con el color que elijas; los títulos y el botón de ordenar se vuelven claros sobre fondos oscuros.
+- Fondos con color por separado: inventario, Curios y armadura secundaria.
+- Con el inventario abierto el mundo no se oscurece ni se desenfoca, y puedes seguir andando.
 - Engranaje del inventario: color de cada parte (vida, comida, XP, stamina, slots, fondo del inventario, hotbar...) sobre
   una réplica del inventario vanilla, con presets de colores.
 - Pantalla de controles nueva: buscador, desplegable por mod, presets y "funciones apagadas"; las teclas de otros mods
@@ -26,7 +30,7 @@ añadidos, sin dependencias obligatorias (Curios, JEI, Sodium y Chat Heads se ap
 - **Editor de sonidos** (en Música y sonidos): volumen de cada sonido de 0 a 100 %, con los últimos 60 que sonaron y buscador.
 - Bordes de color por calidad o rareza, info de comida como AppleSkin, ping en milisegundos, vida en el tab.
 - Sin libro de recetas ni avisos de recetas nuevas (para eso está JEI); JEI solo muestra la lista al buscar.
-- Botones de ordenar en tu inventario, cofres, cofre de ender, barriles y shulkers.
+- Botones de ordenar (tres rayitas) en tu inventario, cofres, cofre de ender, barriles y shulkers.
 - Escudo y fuego más bajos en pantalla, capturas (F2) copiadas al portapapeles.
 - Página propia en el menú de vídeo de Sodium.
 
@@ -41,6 +45,15 @@ añadidos, sin dependencias obligatorias (Curios, JEI, Sodium y Chat Heads se ap
 - Mesa de encantamientos: color del brillo del encantamiento. Yunque: nombre con color y renombrar sin gastarlo.
 - Objetos que no se apilaban (pociones, perlas, camas, sillas...) se apilan a 64.
 - Recetas nuevas de armaduras de caballo y sillas de montar; escudos sin retraso.
+
+### Almacenamiento en red
+- **Terminal de almacenamiento**: lista vertical de todo lo que hay en los inventarios conectados (icono, nombre y cantidad),
+  buscador por nombre o `@mod`, y estilos Vanilla, Modern y Create (claro y oscuro). Clic: un stack · clic derecho: medio ·
+  shift: al inventario · con algo en la mano: lo guarda.
+- **Conector direccional** (flechas): lee el inventario de detrás y lo pasa hacia delante; si otro le entra de lado hace una L.
+  Sus lados no tocan nada más. **Conector omnidireccional**: une sus 6 caras.
+- **Estación de señal**: transmite por un canal los inventarios conectados a terminales a 10 chunks o menos, con vista
+  previa de qué bloques o entidades (vagonetas, botes con cofre) transmite e interruptor para apagarla.
 
 ### Supervivencia y mundo
 - **Derribo**: al morir quedas tirado 100 s y otro jugador te puede revivir; botón para rendirse. Luego queda un

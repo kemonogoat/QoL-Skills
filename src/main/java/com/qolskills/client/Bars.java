@@ -27,7 +27,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * Dos estilos (config o botón en la pantalla de habilidades):
  * - ICONS: icono por icono como vanilla; lo que pasa de 20 (vida, absorción, armadura) se pinta encima en otro color,
  *   así nunca ocupa más de una fila (como Overflowing Bars).
- * - BARS: barras que se llenan, con las mismas capas de color y números dentro.
+ * - MODERN: barras que se llenan (mismas capas de color), barra rápida plana del tamaño vanilla y todo más compacto.
  */
 public final class Bars {
     /** Colores de las capas 2, 3, 4... (la 1 es la vanilla). */
@@ -103,23 +103,26 @@ public final class Bars {
      * Filas de 9 px (iconos vanilla en ICONS; barra con marco en BARS), separadas 1 px entre sí y de la línea de stamina,
      * que va pegada (1 px) encima de la experiencia.
      */
-    private static int row1(GuiGraphics g) { return g.guiHeight() - 42; }
+    private static int row1(GuiGraphics g) { return g.guiHeight() - (bars() ? 38 : 42); }
 
-    private static int row2(GuiGraphics g) { return g.guiHeight() - 52; }
+    private static int row2(GuiGraphics g) { return g.guiHeight() - (bars() ? 46 : 52); }
+
+    /** Lo que ocupa la HUD por la izquierda / derecha (para los mods que dibujan encima). */
+    private static int sideHeight(boolean two) { return bars() ? (two ? 47 : 39) : (two ? 53 : 43); }
 
     /** Alto interior de las barras (con el marco quedan en 9 px, como los iconos). */
     private static final int H = 3;   // con el marco: 5 px
     private static final float NUM_SC = 0.75f;
-    private static final int ICON = 7;   // iconos de corazón/pollo/armadura/aire en modo barras
+    private static final int ICON = 6;   // iconos de corazón/pollo/armadura/aire en modo modern (la fila mide 7 px)
 
     /** Huecos de los lados (para que los mods que dibujan encima sepan dónde) aunque el frame venga de la caché. */
     private static void heights(Minecraft mc) {
         LocalPlayer p = mc.player;
         if (!survival(mc)) return;
-        mc.gui.leftHeight = p.getArmorValue() > 0 ? 53 : 43;
+        mc.gui.leftHeight = sideHeight(p.getArmorValue() > 0);
         boolean food = !(p.getVehicle() instanceof LivingEntity le && le.showVehicleHealth());
         boolean air = p.isEyeInFluid(FluidTags.WATER) || p.getAirSupply() < p.getMaxAirSupply();
-        mc.gui.rightHeight = food && air ? 53 : 43;
+        mc.gui.rightHeight = sideHeight(food && air);
     }
 
     // ------------------------------------------------------------ barra rápida (modo barras)
@@ -128,11 +131,9 @@ public final class Bars {
         LocalPlayer p = mc.player;
         int cx = g.guiWidth() / 2, x0 = cx - 91, y = g.guiHeight() - 22;
         int sel = p.getInventory().selected;
-        g.fill(x0 - 1, y - 1, x0 + 183, y + 23, HudConfig.color(HudConfig.Element.HOTBAR_FRAME));
-        for (int i = 0; i < 9; i++) {
-            int sx = x0 + i * 20 + 1, sy = y + 1;
-            slotBox(g, sx, sy, i == sel);
-        }
+        // mismo tamaño que la vanilla: 182x22, casillas de 20 con 1 px de marco
+        g.fill(x0, y, x0 + 182, y + 22, HudConfig.color(HudConfig.Element.HOTBAR_FRAME));
+        for (int i = 0; i < 9; i++) slotBox(g, x0 + 1 + i * 20, y + 1, i == sel);
         var gui = (com.qolskills.mixin.GuiAccessor) mc.gui;
         int seed = 1;
         for (int i = 0; i < 9; i++) gui.qolskills$renderSlot(g, x0 + i * 20 + 3, y + 3, dt, p, p.getInventory().items.get(i), seed++);
@@ -140,7 +141,7 @@ public final class Bars {
         boolean leftSide = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
         if (!off.isEmpty()) {
             int ox = leftSide ? x0 - 29 : x0 + 189;
-            g.fill(ox - 1, y - 1, ox + 23, y + 23, HudConfig.color(HudConfig.Element.HOTBAR_FRAME));
+            g.fill(ox, y, ox + 22, y + 22, HudConfig.color(HudConfig.Element.HOTBAR_FRAME));
             slotBox(g, ox + 1, y + 1, false);
             gui.qolskills$renderSlot(g, ox + 3, y + 3, dt, p, off, seed);
         }
@@ -156,12 +157,10 @@ public final class Bars {
     }
 
     static void slotBox(GuiGraphics g, int x, int y, boolean sel) {
-        g.fill(x, y, x + 20, y + 20, HudConfig.color(sel ? HudConfig.Element.HOTBAR_SELECTED : HudConfig.Element.HOTBAR_SLOT));
-        g.fill(x, y + 19, x + 20, y + 20, sel ? 0xFFE8E8E8 : 0x40FFFFFF);
-        if (sel) {
-            g.renderOutline(x - 1, y - 1, 22, 22, 0xFFFFFFFF);
-            g.fill(x, y, x + 20, y + 1, 0x60FFFFFF);
-        }
+        // casilla de 20 con 1 px de separación a cada lado (como las de vanilla); la elegida, con contorno blanco
+        g.fill(x + 1, y + 1, x + 19, y + 19, HudConfig.color(sel ? HudConfig.Element.HOTBAR_SELECTED : HudConfig.Element.HOTBAR_SLOT));
+        g.fill(x + 1, y + 18, x + 19, y + 19, sel ? 0xFFE8E8E8 : 0x40FFFFFF);
+        if (sel) g.renderOutline(x, y, 20, 20, 0xFFFFFFFF);
     }
 
     /** Ancho del icono + número (para que la barra empiece justo después). */
@@ -172,7 +171,7 @@ public final class Bars {
         return ICON + 1 + Math.round(w * NUM_SC) + 2;
     }
 
-    private static boolean bars() { return HudConfig.style() == HudConfig.Style.BARS; }
+    private static boolean bars() { return HudConfig.style() == HudConfig.Style.MODERN; }
 
     // ------------------------------------------------------------ izquierda: vida + armadura
 
@@ -190,20 +189,20 @@ public final class Bars {
             boolean hc = p.level().getLevelData().isHardcore();
             String hpTxt = String.valueOf(hp + abs);   // con absorción (manzana dorada): el número en dorado
             int y1 = row1(g), l1 = label(hpTxt, null);
-            g.blitSprite(heart(heartType(p), hc, false, blink), x, y1 + 1, ICON, ICON);
+            g.blitSprite(heart(heartType(p), hc, false, blink), x, y1, ICON, ICON);
             number(g, x + ICON + 1, y1, false, hpTxt, null, abs > 0 ? 0xFFFFD040 : 0xFFFFFFFF);
-            healthBar(g, p, x + l1 + 1, y1 + 3, 88 - l1 - 1, H, hp, abs, max, blink);
+            healthBar(g, p, x + l1 + 1, y1 + 2, 88 - l1 - 1, H, hp, abs, max, blink);
             if (armor > 0) {
                 int y2 = row2(g), l2 = label(String.valueOf(armor), null);
-                g.blitSprite(ARMOR_FULL, x, y2 + 1, ICON, ICON);
+                g.blitSprite(ARMOR_FULL, x, y2, ICON, ICON);
                 number(g, x + ICON + 1, y2, false, String.valueOf(armor), null, 0xFFFFFFFF);
-                layeredBar(g, x + l2 + 1, y2 + 3, 88 - l2 - 1, H, armor, HudConfig.color(HudConfig.Element.ARMOR), LAYER, false, null);
+                layeredBar(g, x + l2 + 1, y2 + 2, 88 - l2 - 1, H, armor, HudConfig.color(HudConfig.Element.ARMOR), LAYER, false, null);
             }
         } else {
             hearts(g, p, x, row1(g), hp, abs, max, blink, now);
             if (armor > 0) armorIcons(g, x, row2(g), armor);
         }
-        mc.gui.leftHeight = armor > 0 ? 53 : 43;
+        mc.gui.leftHeight = sideHeight(armor > 0);
     }
 
     private static String heartType(LocalPlayer p) {
@@ -313,16 +312,16 @@ public final class Bars {
                 int y1 = row1(g);
                 String n = String.valueOf(fd.getFoodLevel());
                 int l1 = label(n, null);
-                g.blitSprite(mc("hud/food_full" + (p.hasEffect(MobEffects.HUNGER) ? "_hunger" : "")), r - ICON, y1 + 1, ICON, ICON);
+                g.blitSprite(mc("hud/food_full" + (p.hasEffect(MobEffects.HUNGER) ? "_hunger" : "")), r - ICON, y1, ICON, ICON);
                 number(g, r - ICON - 1, y1, true, n, null, 0xFFFFFFFF);
-                foodBar(g, p, r - 88, y1 + 3, 88 - l1 - 1, H, fd.getFoodLevel(), fd.getSaturationLevel(), gain, mc.gui.getGuiTicks());
+                foodBar(g, p, r - 88, y1 + 2, 88 - l1 - 1, H, fd.getFoodLevel(), fd.getSaturationLevel(), gain, mc.gui.getGuiTicks());
             }
             if (showAir) {
                 String n = Math.max(0, air * 100 / maxAir) + "%";
                 int l2 = label(n, null);
-                g.blitSprite(AIR, r - ICON, ry + 1, ICON, ICON);
+                g.blitSprite(AIR, r - ICON, ry, ICON, ICON);
                 number(g, r - ICON - 1, ry, true, n, null, 0xFFFFFFFF);
-                airBar(g, r - 88, ry + 3, 88 - l2 - 1, H, air, maxAir, mc.gui.getGuiTicks());
+                airBar(g, r - 88, ry + 2, 88 - l2 - 1, H, air, maxAir, mc.gui.getGuiTicks());
             }
         } else {
             if (food) foodIcons(g, p, r, row1(g), fd.getFoodLevel(), fd.getSaturationLevel(), mc.gui.getGuiTicks(), gain);
@@ -331,7 +330,7 @@ public final class Bars {
                 for (int i = 0; i < full + pop; i++) g.blitSprite(i < full ? AIR : AIR_BURST, r - i * 8 - 9, ry, 9, 9);
             }
         }
-        mc.gui.rightHeight = food ? (showAir ? 53 : 43) : 43;   // montado: los corazones de la montura van en la fila 1
+        mc.gui.rightHeight = sideHeight(food && showAir);   // montado: los corazones de la montura van en la fila 1
     }
 
     /** Comida que da lo que tienes en la mano (para la vista previa), 0 si no es comida. */
@@ -373,11 +372,11 @@ public final class Bars {
         if (p == null) return;
         int x = g.guiWidth() / 2 - 91, y = g.guiHeight() - 29;
         if (p.jumpableVehicle() == null && mc.gameMode != null && mc.gameMode.hasExperience()) {
-            if (bars()) {   // 2 px de alto, pegada abajo
-                frame(g, x, y + 2, 182, 2);
-                int w = Math.round(182 * p.experienceProgress);
-                gradient(g, x, y + 2, w, 2, HudConfig.color(HudConfig.Element.XP));
-                boxes(g, x, y + 2, 182, 2, 18);
+            if (bars()) {   // 2 px de alto; con el marco, justo del ancho de la barra rápida y a 1 px de ella
+                int yx = g.guiHeight() - 26;
+                frame(g, x + 1, yx, 180, 2);
+                gradient(g, x + 1, yx, Math.round(180 * p.experienceProgress), 2, HudConfig.color(HudConfig.Element.XP));
+                boxes(g, x + 1, yx, 180, 2, 18);
             } else {
                 g.blitSprite(XP_BG, x, y, 182, 5);
                 int w = (int) (p.experienceProgress * 183f);
@@ -389,11 +388,11 @@ public final class Bars {
                     g.setColor(1f, 1f, 1f, 1f);
                 }
             }
-            if (p.experienceLevel > 0) small(g, String.valueOf(p.experienceLevel), x + 91, y + (bars() ? 3f : 2.5f) - 3.5f * 0.75f, 0.75f, HudConfig.color(HudConfig.Element.XP), true);
+            if (p.experienceLevel > 0) small(g, String.valueOf(p.experienceLevel), x + 91, (bars() ? g.guiHeight() - 25f : y + 2.5f) - 3.5f * 0.75f, 0.75f, HudConfig.color(HudConfig.Element.XP), true);
         }
         // stamina: 1 px por encima de la experiencia y del mismo largo (en barras, la XP lleva marco de 1 px)
         if (!p.isPassenger()) {
-            if (bars()) Stamina.drawBar(g, x - 1, g.guiHeight() - 31, 184, pt);
+            if (bars()) Stamina.drawBar(g, x, g.guiHeight() - 30, 182, pt);
             else Stamina.drawBar(g, x, g.guiHeight() - 32, 182, pt);
         }
     }
@@ -497,7 +496,7 @@ public final class Bars {
         if (!HudConfig.numbers()) return;
         var font = Minecraft.getInstance().font;
         int w = font.width(main) + (extra == null ? 0 : font.width(extra));
-        float y = rowY + 4.5f - 3.5f * NUM_SC;
+        float y = rowY + 3f - 3.5f * NUM_SC;
         float x0 = rightAlign ? x - w * NUM_SC : x;
         small(g, main, x0, y, NUM_SC, col, false);
         if (extra != null) small(g, extra, x0 + font.width(main) * NUM_SC, y, NUM_SC, 0xFFFFD040, false);

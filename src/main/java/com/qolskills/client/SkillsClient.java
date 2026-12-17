@@ -50,6 +50,8 @@ public final class SkillsClient {
         modBus.addListener(BeltLayer::addLayers);
         modBus.addListener(FaceLayer::addLayers);
         GlintTint.register(modBus);
+        ModernGui.register(modBus);
+        com.qolskills.storage.client.StorageClient.register(modBus);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) -> e.register(
                 (st, layer) -> layer == 0 ? 0xFF000000 | com.qolskills.gear.HeartCrystalItem.color(st) : -1, com.qolskills.gear.Gear.HEART_CRYSTAL.get()));
         modBus.addListener((RegisterKeyMappingsEvent e) -> { e.register(KEY); e.register(GRAB); e.register(DASH); });

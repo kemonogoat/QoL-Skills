@@ -4,7 +4,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Config del cliente (config/qolskills-client.toml): estilo de la HUD. */
 public final class HudConfig {
-    public enum Style { ICONS, BARS }
+    public enum Style { ICONS, MODERN }
 
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
@@ -12,12 +12,13 @@ public final class HudConfig {
             .comment("Reemplaza vida, armadura, comida, aire y experiencia por la HUD de QoL & Skills (con capas de colores).",
                      "Replaces health, armor, food, air and XP with the QoL & Skills HUD (colored overflow layers).")
             .define("customHud", true);
-    public static final ModConfigSpec.EnumValue<Style> STYLE = B
-            .comment("ICONS = icono por icono como vanilla (lo que pasa de 20 se pinta encima en otro color)",
-                     "BARS  = barras que se llenan")
-            .defineEnum("hudStyle", Style.ICONS);
+    /** Texto (no enum) para que las configs viejas con "BARS" sigan valiendo: BARS = MODERN. */
+    public static final ModConfigSpec.ConfigValue<String> STYLE = B
+            .comment("ICONS  = icono por icono como vanilla (lo que pasa de 20 se pinta encima en otro color)",
+                     "MODERN = barras que se llenan, barra rápida plana e inventarios con fondos planos")
+            .define("hudStyle", "ICONS", o -> o instanceof String);
     public static final ModConfigSpec.BooleanValue NUMBERS = B
-            .comment("Números dentro de las barras (modo BARS) / numbers inside the bars")
+            .comment("Números junto a las barras (modo MODERN) / numbers inside the bars")
             .define("barNumbers", true);
 
     public static final ModConfigSpec.IntValue FPS = B
@@ -35,6 +36,16 @@ public final class HudConfig {
             .comment("Luz dinámica también de objetos tirados y entidades en llamas")
             .define("dynamicLightsItems", true);
 
+    public static final ModConfigSpec.ConfigValue<String> STORAGE_STYLE = B
+            .comment("Estilo de la terminal y la estación de almacenamiento: VANILLA, MODERN, CREATE_LIGHT, CREATE_DARK")
+            .define("storageStyle", "MODERN", o -> o instanceof String);
+
+    public static String storageStyle() { try { return STORAGE_STYLE.get(); } catch (IllegalStateException e) { return "MODERN"; } }
+
+    public static void setStorageStyle(String v) {
+        try { STORAGE_STYLE.set(v); SPEC.save(); } catch (IllegalStateException ignored) {}
+    }
+
     public static final ModConfigSpec.BooleanValue JEI_ALWAYS = B
             .comment("JEI: lista de ingredientes siempre visible (false = solo al buscar) / JEI list always visible")
             .define("jeiAlwaysVisible", false);
@@ -50,12 +61,12 @@ public final class HudConfig {
         SLOT_INVENTORY(0x00FFFFFF), SLOT_HOTBAR(0x00FFFFFF), SLOT_ARMOR(0x00FFFFFF), SLOT_OFFHAND(0x00FFFFFF),
         SLOT_CURIOS(0x00FFFFFF), SLOT_CONTAINER(0x00FFFFFF),
         // fondos (tinte que multiplica: blanco = como vanilla) y barra rápida del modo barras
-        GUI_PANEL(0xFFFFFFFF), SECONDARY_PANEL(0xFFFFFFFF), SLOT_SECONDARY(0x00FFFFFF),
+        GUI_PANEL(0xFFFFFFFF), SECONDARY_PANEL(0xFFFFFFFF), CURIOS_PANEL(0xFFFFFFFF), SLOT_SECONDARY(0x00FFFFFF),
         // barra rápida: colores del inventario vanilla (gris claro), con el diseño plano del modo barras
         HOTBAR_FRAME(0xFFC6C6C6), HOTBAR_SLOT(0xFF8B8B8B), HOTBAR_SELECTED(0xFFDADADA);
 
         /** ¿Tinte que multiplica (fondos con textura)? */
-        public boolean multiply() { return this == GUI_PANEL || this == SECONDARY_PANEL; }
+        public boolean multiply() { return this == GUI_PANEL || this == SECONDARY_PANEL || this == CURIOS_PANEL; }
 
         public final int def;
 
@@ -115,8 +126,19 @@ public final class HudConfig {
     /** La HUD propia ya no se puede apagar (los modos son Barras y Vanilla). */
     static boolean enabled() { return true; }
 
+    private static String styleRaw;
+    private static Style styleCache = Style.ICONS;
+
     static Style style() {
-        try { return STYLE.get(); } catch (IllegalStateException e) { return Style.ICONS; }
+        try {
+            String v = STYLE.get();
+            if (!v.equals(styleRaw)) {
+                styleRaw = v;
+                String u = v.trim().toUpperCase(java.util.Locale.ROOT);
+                styleCache = u.equals("MODERN") || u.equals("BARS") ? Style.MODERN : Style.ICONS;
+            }
+            return styleCache;
+        } catch (IllegalStateException e) { return Style.ICONS; }
     }
 
     static boolean numbers() {
@@ -125,7 +147,7 @@ public final class HudConfig {
 
     static void toggleStyle() {
         try {
-            STYLE.set(style() == Style.ICONS ? Style.BARS : Style.ICONS);
+            STYLE.set((style() == Style.ICONS ? Style.MODERN : Style.ICONS).name());
             SPEC.save();
         } catch (IllegalStateException ignored) {}
     }

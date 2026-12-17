@@ -27,7 +27,7 @@ public final class SlotTints {
     /** Tinte (que multiplica) del fondo de los inventarios; true si hay que quitarlo luego. */
     public static boolean panelTint(GuiGraphics g, HudConfig.Element el) {
         int c = HudConfig.color(el) | 0xFF000000;
-        if (c == 0xFFFFFFFF) return false;
+        if (c == 0xFFFFFFFF || ModernGui.modern()) return false;   // en modern el color lo pone el shader
         g.setColor(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, 1f);
         return true;
     }

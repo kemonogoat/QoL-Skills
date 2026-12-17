@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=true": {
+      "model": "qolskills:block/signal_station_on"
+    },
+    "powered=false": {
+      "model": "qolskills:block/signal_station_off"
+    }
+  }
+}

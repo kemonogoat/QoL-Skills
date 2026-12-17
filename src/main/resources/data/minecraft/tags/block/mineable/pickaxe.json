@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "qolskills:storage_link",
+    "qolskills:storage_hub",
+    "qolskills:storage_terminal",
+    "qolskills:signal_station"
+  ]
+}

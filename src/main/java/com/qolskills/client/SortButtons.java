@@ -119,19 +119,16 @@ public final class SortButtons {
             setTooltip(Tooltip.create(Component.translatable(container ? "qolskills.sort.container" : "qolskills.sort.inventory")));
         }
 
+        /** Sin caja: tres rayitas como las de la señal, del color de los títulos (claras en fondos oscuros). */
         @Override
         protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
-            int x = getX(), y = getY();
-            boolean h = isHoveredOrFocused();
-            g.fill(x, y, x + width, y + height, h ? 0xFF6A6A78 : 0xFF4A4A54);
-            g.fill(x, y, x + width, y + 1, 0xFF8A8A96);
-            g.fill(x, y + height - 1, x + width, y + height, 0xFF2A2A30);
-            int c = h ? 0xFFFFFFFF : 0xFFD0D0D8;   // icono: tres rayas de mayor a menor
-            g.fill(x + 2, y + 2, x + 9, y + 3, c);
-            g.fill(x + 2, y + 4, x + 7, y + 5, c);
-            g.fill(x + 2, y + 6, x + 5, y + 7, c);
-            g.fill(x + 8, y + 4, x + 9, y + 8, c);   // flechita abajo
-            g.fill(x + 7, y + 6, x + 10, y + 7, c);
+            int x = getX() + 1, y = getY() + 9;
+            int c = ModernGui.label();
+            if (isHovered()) c = ModernGui.dark(c) ? Bars.mix(c, 0xFF000000, 0.6f) : 0xFFFFFFFF;
+            for (int i = 0; i < 3; i++) {
+                int h = 3 + i * 2, bx = x + i * 3;
+                g.fill(bx, y - h, bx + 2, y, c);
+            }
         }
     }
 }

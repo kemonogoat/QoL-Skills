@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "qolskills:block/storage_terminal"
+    },
+    "facing=south": {
+      "model": "qolskills:block/storage_terminal",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "qolskills:block/storage_terminal",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "qolskills:block/storage_terminal",
+      "y": 270
+    }
+  }
+}

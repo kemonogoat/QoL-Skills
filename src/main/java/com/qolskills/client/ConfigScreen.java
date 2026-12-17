@@ -78,7 +78,7 @@ public class ConfigScreen extends Screen {
     protected void init() {
         int x = lx() + 4, y = top() + 20, w = LW - 8;
         addRenderableWidget(new Ui.Cycle(x, y, w, 14, Component.translatable("qolskills.config.style"),
-                () -> Component.translatable(HudConfig.style() == HudConfig.Style.BARS ? "qolskills.hud.bars" : "qolskills.hud.icons"),
+                () -> Component.translatable(HudConfig.style() == HudConfig.Style.MODERN ? "qolskills.hud.modern" : "qolskills.hud.icons"),
                 d -> HudConfig.toggleStyle()));
         y += 16;
         addRenderableWidget(new Ui.Toggle(x, y, w, 14, Component.translatable("qolskills.config.numbers"), HudConfig::numbers, b -> {
@@ -216,26 +216,33 @@ public class ConfigScreen extends Screen {
         g.pose().scale(gk, gk, 1);
         // armadura secundaria (como en el inventario de verdad)
         boolean t = SlotTints.panelTint(g, HudConfig.Element.SECONDARY_PANEL);
+        ModernGui.begin(HudConfig.Element.SECONDARY_PANEL);
         ClientUI.panel(g, 0, 0, 26, 80);
         for (int i = 0; i < 4; i++) g.blit(INV, 4, 4 + i * 18, 7, 7, 18, 18);
+        ModernGui.end();
         if (t) g.setColor(1f, 1f, 1f, 1f);
         zones.add(new Zone(0, 0, 26, 80, HudConfig.Element.SECONDARY_PANEL));
         var cos = p == null ? null : com.qolskills.CosmeticData.get(p);
         for (int i = 0; i < 4; i++) slot(g, 5, 5 + i * 18, HudConfig.Element.SLOT_SECONDARY, cos == null ? ItemStack.EMPTY : cos.items.get(i));
-        // Curios (su panel lo dibuja Curios junto con el fondo del inventario: mismo color)
-        t = SlotTints.panelTint(g, HudConfig.Element.GUI_PANEL);
+        // Curios: panel con su propio color
+        t = SlotTints.panelTint(g, HudConfig.Element.CURIOS_PANEL);
+        ModernGui.begin(HudConfig.Element.CURIOS_PANEL);
         ClientUI.panel(g, 0, 86, 26, 62);
+        for (int i = 0; i < 3; i++) g.blit(INV, 4, 90 + i * 18, 7, 7, 18, 18);
+        ModernGui.end();
         if (t) g.setColor(1f, 1f, 1f, 1f);
-        zones.add(new Zone(0, 86, 26, 62, HudConfig.Element.GUI_PANEL));
-        for (int i = 0; i < 3; i++) {
-            g.blit(INV, 4, 90 + i * 18, 7, 7, 18, 18);
-            slot(g, 5, 91 + i * 18, HudConfig.Element.SLOT_CURIOS, ItemStack.EMPTY);
-        }
+        zones.add(new Zone(0, 86, 26, 62, HudConfig.Element.CURIOS_PANEL));
+        for (int i = 0; i < 3; i++) slot(g, 5, 91 + i * 18, HudConfig.Element.SLOT_CURIOS, ItemStack.EMPTY);
         // inventario vanilla
         int ix = 32;
         t = SlotTints.panelTint(g, HudConfig.Element.GUI_PANEL);
+        ModernGui.begin(HudConfig.Element.GUI_PANEL);
         g.blit(INV, ix, 0, 0, 0, 176, 166);
+        ModernGui.end();
         if (t) g.setColor(1f, 1f, 1f, 1f);
+        ModernGui.labels(true);
+        g.drawString(font, Component.translatable("container.crafting"), ix + 97, 8, ModernGui.VANILLA_LABEL, false);
+        ModernGui.labels(false);
         zones.add(new Zone(ix, 0, 176, 166, HudConfig.Element.GUI_PANEL));
         if (p != null) net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, ix + 26, 8, ix + 75, 78, 30, 0.0625f, lx, ly, p);
         for (int i = 0; i < 4; i++) slot(g, ix + 8, 8 + i * 18, HudConfig.Element.SLOT_ARMOR, inv == null ? ItemStack.EMPTY : inv.armor.get(3 - i));
@@ -248,8 +255,8 @@ public class ConfigScreen extends Screen {
         for (int c = 0; c < 9; c++) slot(g, ix + 8 + c * 18, 142, HudConfig.Element.SLOT_HOTBAR, inv == null ? ItemStack.EMPTY : inv.items.get(c));
         // barra rápida de la HUD (modo barras): marco, casillas y la elegida
         int hx = (GW - 182) / 2, hy = 166 + 10;   // centrada en la guía
-        g.fill(hx - 1, hy - 1, hx + 183, hy + 23, HudConfig.color(HudConfig.Element.HOTBAR_FRAME));
-        zones.add(new Zone(hx - 1, hy - 1, 184, 24, HudConfig.Element.HOTBAR_FRAME));
+        g.fill(hx, hy, hx + 182, hy + 22, HudConfig.color(HudConfig.Element.HOTBAR_FRAME));
+        zones.add(new Zone(hx, hy, 182, 22, HudConfig.Element.HOTBAR_FRAME));
         int selSlot = inv == null ? 0 : inv.selected;
         for (int i = 0; i < 9; i++) {
             int sx = hx + i * 20 + 1;

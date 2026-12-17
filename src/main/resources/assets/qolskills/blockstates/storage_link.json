@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "qolskills:block/storage_link"
+    },
+    "facing=south": {
+      "model": "qolskills:block/storage_link",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "qolskills:block/storage_link",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "qolskills:block/storage_link",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "qolskills:block/storage_link",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "qolskills:block/storage_link",
+      "x": 90
+    }
+  }
+}

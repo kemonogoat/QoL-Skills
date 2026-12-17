@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "qolskills:block/storage_terminal_front",
+    "side": "qolskills:block/storage_casing",
+    "top": "qolskills:block/storage_casing"
+  }
+}

@@ -120,22 +120,27 @@ public class SkillsScreen extends Screen {
         return 0xFF000000 | ((int) (l * f) << 16) | ((int) (l * f) << 8) | (int) (l * f);
     }
 
-    /** Conexión recta entre padre e hijo (cada tramo es una recta). Se salta lo que cae dentro de los cuadrados. */
+    /** Conexión recta entre padre e hijo: una sola recta de borde a borde (se recorta lo que cae dentro de los cuadrados). */
     private void curve(GuiGraphics g, float x0, float y0, float out, float rad0, float x1, float y1, float rad1, int col, int th) {
-        float L = (float) Math.hypot(x1 - x0, y1 - y0);
-        if (L < 1e-3f) return;
-        float u = u();
-        int steps = Math.max(4, (int) (L * u / th * 3f));
-        int lx = Integer.MIN_VALUE, ly = Integer.MIN_VALUE, ox = Math.round(sx(x0)), oy = Math.round(sy(y0));
-        for (int i = 0; i <= steps; i++) {
-            float t = i / (float) steps, ux = x0 + (x1 - x0) * t, uy = y0 + (y1 - y0) * t;
-            if (Math.max(Math.abs(ux - x0), Math.abs(uy - y0)) < rad0 || Math.max(Math.abs(ux - x1), Math.abs(uy - y1)) < rad1) continue;
-            // rejilla relativa al origen de la línea (en unidades del árbol): la línea se mueve rígida con la cámara
-            int x = ox + Math.round((ux - x0) * u / th) * th, y = oy + Math.round((uy - y0) * u / th) * th;
-            if (x == lx && y == ly) continue;
-            lx = x; ly = y;
-            g.fill(x - th / 2, y - th / 2, x - th / 2 + th, y - th / 2 + th, col);
-        }
+        float dx = x1 - x0, dy = y1 - y0, cheb = Math.max(Math.abs(dx), Math.abs(dy));
+        if (cheb < 1e-3f) return;
+        float t0 = rad0 / cheb, t1 = 1f - rad1 / cheb;   // salida del cuadrado de origen y entrada en el de destino
+        if (t1 <= t0) return;
+        segment(g, sx(x0 + dx * t0), sy(y0 + dy * t0), sx(x0 + dx * t1), sy(y0 + dy * t1), col, th);
+    }
+
+    /** Recta lisa de grosor th entre dos puntos de pantalla (un rectángulo girado, sin escalones). */
+    private static void segment(GuiGraphics g, float ax, float ay, float bx, float by, int col, float th) {
+        float dx = bx - ax, dy = by - ay, len = (float) Math.hypot(dx, dy);
+        if (len < 0.5f) return;
+        var ps = g.pose();
+        ps.pushPose();
+        ps.translate(ax, ay, 0);
+        ps.mulPose(com.mojang.math.Axis.ZP.rotation((float) Math.atan2(dy, dx)));
+        ps.scale(len, th, 1f);
+        ps.translate(0f, -0.5f, 0f);
+        g.fill(0, 0, 1, 1, col);
+        ps.popPose();
     }
 
     /** Inercia al soltar y atracción de vuelta al punto del árbol más cercano si te alejas mucho. */
@@ -164,17 +169,9 @@ public class SkillsScreen extends Screen {
         camY = Mth.clamp(camY + velY * dt, -60, 60);
     }
 
-    /** Línea pixelada (bloques de th x th en la rejilla). */
+    /** Recta lisa entre dos puntos de pantalla. */
     private void line(GuiGraphics g, float x0, float y0, float x1, float y1, int col, int th) {
-        float d = (float) Math.hypot(x1 - x0, y1 - y0);
-        int steps = Math.max(1, (int) (d / th * 2));
-        int lx = Integer.MIN_VALUE, ly = Integer.MIN_VALUE;
-        for (int i = 0; i <= steps; i++) {
-            int x = Math.round((x0 + (x1 - x0) * i / steps) / th) * th, y = Math.round((y0 + (y1 - y0) * i / steps) / th) * th;
-            if (x == lx && y == ly) continue;
-            lx = x; ly = y;
-            g.fill(x - th / 2, y - th / 2, x - th / 2 + th, y - th / 2 + th, col);
-        }
+        segment(g, x0, y0, x1, y1, col, th);
     }
 
     @Override

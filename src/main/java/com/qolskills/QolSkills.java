@@ -50,6 +50,7 @@ public class QolSkills {
         MATERIALS.register(modBus);
         ITEMS.register(modBus);
         com.qolskills.gear.Gear.register(modBus);
+        com.qolskills.storage.Storage.register(modBus);
         Stacking.register(modBus);
         com.qolskills.revive.Revive.register(modBus);
         com.qolskills.gear.Tiers.register(modBus);

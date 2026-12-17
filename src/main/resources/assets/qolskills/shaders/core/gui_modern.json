@@ -1,0 +1,15 @@
+{
+  "blend": { "func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha" },
+  "vertex": "qolskills:gui_modern",
+  "fragment": "qolskills:gui_modern",
+  "attributes": [ "Position", "UV0" ],
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+    { "name": "ColorModulator", "type": "float", "count": 4, "values": [ 1, 1, 1, 1 ] },
+    { "name": "PanelColor", "type": "float", "count": 4, "values": [ 0.12, 0.12, 0.14, 0.94 ] },
+    { "name": "SlotColor", "type": "float", "count": 4, "values": [ 0.06, 0.06, 0.08, 0.94 ] },
+    { "name": "EdgeColor", "type": "float", "count": 4, "values": [ 0.03, 0.03, 0.04, 0.94 ] }
+  ]
+}

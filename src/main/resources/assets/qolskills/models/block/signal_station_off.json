@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "qolskills:block/signal_station_top_off",
+    "side": "qolskills:block/signal_station_side_off",
+    "bottom": "qolskills:block/storage_casing"
+  }
+}
